@@ -1,0 +1,36 @@
+# ---- Build artifacts ----
+*.o
+*.out
+*.exe
+*.a
+*.so
+*.dll
+
+# ---- Binaries (common server/client names) ----
+server
+client
+echo_server
+echo_client
+chat_server
+file_server
+
+# ---- Debugging ----
+*.log
+*.core
+core
+vgcore.*
+
+# ---- Editors & IDEs ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+
+# ---- Temporary files ----
+tmp/
+temp/
