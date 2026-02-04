@@ -4,7 +4,9 @@
 #include<string.h>
 #include<unistd.h>
 #include<stdlib.h>
+#include<stdarg.h>
 #include<signal.h>
+#include<time.h>
 #include<sys/socket.h>
 #include<sys/mman.h>
 #include<sys/types.h>
@@ -45,6 +47,20 @@ ssize_t send_all(int fd, const char *buf, size_t len){
     return sent;
 }
 
+// time stamp logging
+void log_msg(const char *format, ...){
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    char timestamp[64];
+    strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M:%S", t);
+    printf("[%s]", timestamp);
+
+    va_list args;
+    va_start(args, format);
+    vprintf(format, args);
+    va_end(args);
+}
+
 
 
 void handle_client(int client_fd, struct sockaddr_in *client_addr){
@@ -52,7 +68,7 @@ void handle_client(int client_fd, struct sockaddr_in *client_addr){
     char *client_ip = inet_ntoa(client_addr->sin_addr);
     int client_port = ntohs(client_addr  -> sin_port);
 
-    printf("[CHILD %d] Handling client %s:%d\n", getpid(), client_ip, client_port);
+    log_msg("[CHILD %d] Handling client %s:%d\n", getpid(), client_ip, client_port);
 
     char welcome[256];
     snprintf(welcome, sizeof(welcome), 
@@ -72,7 +88,7 @@ void handle_client(int client_fd, struct sockaddr_in *client_addr){
         buffer[strcspn(buffer, "\n")] = '\0';
 
 
-        printf("[CHILD %d] Received: %s\n", getpid(), buffer);
+        log_msg("[CHILD %d] Received: %s\n", getpid(), buffer);
         if(strcmp(buffer, "quit") == 0){
             send_all(client_fd, "Goodbye!\n", 9);
             break;
@@ -90,7 +106,7 @@ void handle_client(int client_fd, struct sockaddr_in *client_addr){
     }
 
 
-    printf("[CHILD %d] Client Disconnected\n", getpid());
+    log_msg("[CHILD %d] Client Disconnected\n", getpid());
     close(client_fd);
 }
 
@@ -101,9 +117,16 @@ void handle_shutdown (int sig){
     keep_running = 0;
 }
 
+void handle_sigint(int sig){
+    (void)sig;
+    keep_running = 0;
+}
+
 int main(void){
     
 
+    signal(SIGINT, handle_sigint);
+    
     int server_fd, client_fd;
     struct sockaddr_in server_addr, client_addr;
     socklen_t client_len = sizeof(client_addr);
