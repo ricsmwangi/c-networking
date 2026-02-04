@@ -6,12 +6,30 @@
 #include<stdlib.h>
 #include<signal.h>
 #include<sys/socket.h>
+#include<sys/mman.h>
+#include<sys/types.h>
 #include<sys/wait.h>
 #include<netinet/in.h>
 #include<arpa/inet.h>
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
+#define MAX_CLIENTS 50
+#define MAX_USERNAME 32
+
+typedef struct{
+    int fd;
+    char username[MAX_USERNAME];
+    pid_t pid;
+    int active;
+}Client;
+
+typedef struct{
+    Client clients[MAX_CLIENTS];
+    int client_count;
+}SharedData;
+
+SharedData *shared_data;
 
 void handle_sigchld(int sig){
     (void)sig;
@@ -90,6 +108,17 @@ int main(void){
     struct sockaddr_in server_addr, client_addr;
     socklen_t client_len = sizeof(client_addr);
 
+    // create shared memory
+    shared_data = mmap(NULL, sizeof(SharedData), 
+                      PROT_READ |  PROT_WRITE,
+                      MAP_SHARED |  MAP_ANONYMOUS, -1, 0);
+
+    if(shared_data == MAP_FAILED){
+        perror("mmap");
+        return 1;
+    }
+    memset(shared_data, 0, sizeof(SharedData));
+
 
     server_fd = socket(AF_INET, SOCK_STREAM, 0);
     if(server_fd == -1){perror("socket");return 1;}
@@ -152,6 +181,8 @@ int main(void){
 
     }
 
+    munmap(shared_data, sizeof(SharedData));
+    
     printf("\nShutting down server.....\n");
     close(server_fd);
     return 0;
